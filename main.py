@@ -8,7 +8,7 @@ for s in range(32):
   if 0<=r2<8 and 0<=c2<8:
    t=r2*4+c2//2;ST[s].append((dr,t));r3,c3=r+2*dr,c+2*dc
    if 0<=r3<8 and 0<=c3<8:JP[s].append((dr,t,r3*4+c3//2))
-PV=[0,1,3,1,3];FW=[0,1,0,-1,0];MA=[10,8,6,6,8,10,12,0];INF=10**7;TT={};ND=[0,0];EV=[0,24]
+PV=[0,1,3,1,3];FW=[0,1,0,-1,0];MA=[10,8,6,6,8,10,12,0];INF=10**7;TT={};ND=[0,0];EV=[0,0]
 def ct(pc,s):
  r,c=s//4,(s%4)*2+(s//4&1);sg=1 if pc<3 else-1
  if pc%2:return sg*(100+MA[r if sg>0 else 7-r]+(3 if 1<c<6 else 0))
@@ -69,7 +69,7 @@ def search(bd,side,d,al,be,nc):
  if d<=0:
   if not cp:return (EV[0]*2//3 if EV[1]==0 else EV[0])*(1 if side==0 else-1)
   d=1
- key=(bytes(bd),side);ent=TT.get(key);ordr(mv,bd,ent and ent[1])
+ key=(bytes(bd),side);ordr(mv,bd,TT.get(key))
  best=-INF;bm=None;first=1
  for m in mv:
   pc0=bd[m[0]];tk=apply(bd,m)
@@ -82,15 +82,17 @@ def search(bd,side,d,al,be,nc):
   if v>best:best,bm=v,m
   if v>al:al=v
   if al>=be:break
- TT[key]=(d,bm);return best
+ TT[key]=bm;return best
 def choose(pos,legal):
  f=pos.split();bd=[{".":0,"b":1,"B":2,"w":3,"W":4}[ch]for ch in f[0]]
  side=0 if f[1]=="b"else 1;nc=int(f[2]);paths={}
  for ls in legal:paths[tuple((int(ls[i+1])-1)*4+(ord(ls[i])-97)//2 for i in range(0,len(ls),2))]=ls
  if len(paths)==1:return legal[0]
  EV[0]=sum(ct(pc,s)for s,pc in enumerate(bd)if pc);EV[1]=sum(pc%2 for pc in bd)
- ND[0]=0;np=32-bd.count(0);ND[1]=15000+7000*(np<12);best=None;mv,cp=gen(bd,side);cand=[m for m in mv if m in paths];d=1
- while d<=40:
+ ND[0]=0
+ if len(TT)>250000:TT.clear()
+ np=32-bd.count(0);ND[1]=15000+7000*(np<12);best=None;mv=gen(bd,side)[0];cand=[m for m in mv if m in paths];d=1
+ while d<40:
   cur=None;cv=-INF-1;al=-INF;ordr(cand,bd,best)
   for m in cand:
    pc0=bd[m[0]];tk=apply(bd,m);v=-search(bd,1-side,d-1,-INF,-al,0 if tk else nc+1);undo(bd,m,tk,pc0)
@@ -109,4 +111,4 @@ def play():
   g=post("/game",{})
   if g["status"]=="done":break
   while g["status"]=="your_move":g=post("/move",{"game":g["game"],"move":choose(g["position"],g["legal_moves"])})
-if "MAKEFUN_ENV_URL" in os.environ:play()
+if os.getenv("MAKEFUN_ENV_URL"):play()
